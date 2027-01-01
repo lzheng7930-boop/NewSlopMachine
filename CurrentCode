@@ -1,42 +1,86 @@
 extends Control
 
+##-------Variables--------##
 var dubloons = 0
 var gloopAmount = [0, 0, 0, 0, 1, 1, 1, 2]
 var gotGloop = 0
 var dingles = 0
-var exhaustion = 0
+var exhaustion = 1
+##-------Variables--------##
 
+
+##---Node Variables ---##
 @onready var dubloons_label: Label = $dubloonsLabel
 @onready var amount_of_gloop_label: Label = $AmountOfGloopLabel
+@onready var reminder_label: Label = $ReminderLabel
 @onready var amount_of_dingles_label: Label = $AmountOfDinglesLabel
-@onready var exhaustion_label: Label = $ExhaustionLabel
-
-func _ready() -> void:
-	var recovery_timer := Timer.new()
-	recovery_timer.autostart = true
-	recovery_timer.timeout.connect(_recover)
-	add_child(recovery_timer)
+@onready var exhaustion_: Label = $Exhaustion
 
 func _on_harvest_gloop_button_pressed() -> void:
-	if exhaustion >= 100:
-		return
+	#when you press the harvest button, you gain 1 dubloons and 
 	dubloons += 1
 	gotGloop += gloopAmount.pick_random()
-	exhaustion = mini(exhaustion + 2, 100)
-	update_labels()
+	exhaustion_.text = "Exhaustion: " + str(exhaustion+2)
+	exhaustion += 2
+	#update our label to show how much dubloons we currently have
+	if(dubloons <= 1):
+		dubloons_label.text = "Dubloon: " + str(dubloons)
+	else:
+		dubloons_label.text = "Dubloons: " + str(dubloons)
+	
+	if(gotGloop <= 1):
+		amount_of_gloop_label.text = "Gloop: " + str(gotGloop)
+	else:
+		amount_of_gloop_label.text = "Gloops: " + str(gotGloop)
+	
 
 func _on_buy_dingles_button_pressed() -> void:
 	if gotGloop >= 100:
-		gotGloop -= 100
+		
 		dingles += 1
-		update_labels()
+		if(dingles <= 1):
+			amount_of_dingles_label.text = "Dingle: " + str(dingles)
+		else:
+			amount_of_dingles_label.text = "Dingles: " + str(dingles)
+		
+		amount_of_gloop_label.text = "Gloop: " + str(gotGloop - 100)
+		gotGloop -= 100
+		if(dingles == 1):
+			reminder_label.text = "You got yer first dingle! keep it up cowboy!"
+			_ready()
+			
+	else:
+		reminder_label.text = "You unfortunately have not reached the quota by about " + str(100 - gotGloop) + ". Get back to work ya bum!"
+		_ready()
+		
+func _ready() -> void:
+	var new_timer_node = Timer.new()
+	new_timer_node.timeout.connect(function_to_call)
+	new_timer_node.timeout.connect(new_timer_node.queue_free)
+	
+	new_timer_node.autostart = true
+	add_child(new_timer_node)
+	
+func function_to_call():
+	await get_tree().create_timer(3.0).timeout
+	reminder_label.text = " "
 
-func _recover() -> void:
-	exhaustion = maxi(exhaustion - 1, 0)
-	update_labels()
+func _ready2() -> void:
+	var new_timer_node = Timer.new()
+	new_timer_node.timeout.connect(function_to_call)
+	new_timer_node.timeout.connect(new_timer_node.queue_free)
+	
+	new_timer_node.autostart = true
+	add_child(new_timer_node)
+	
+func function_to_call2():
+	await get_tree().create_timer(1.0).timeout
+	if(exhaustion> 0):
+		exhaustion_.text = "Exhaustion: " + str(exhaustion - 1)
+		exhaustion -= 1
 
-func update_labels() -> void:
-	dubloons_label.text = str(dubloons)
-	amount_of_gloop_label.text = str(gotGloop)
-	amount_of_dingles_label.text = str(dingles)
-	exhaustion_label.text = str(exhaustion)
+
+func _on_harvest_gloop_button_button_up() -> void:
+	while (exhaustion < 100 && exhaustion > 0):
+		_ready2()
+		
