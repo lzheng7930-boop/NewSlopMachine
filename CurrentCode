@@ -1,0 +1,42 @@
+extends Control
+
+var dubloons = 0
+var gloopAmount = [0, 0, 0, 0, 1, 1, 1, 2]
+var gotGloop = 0
+var dingles = 0
+var exhaustion = 0
+
+@onready var dubloons_label: Label = $dubloonsLabel
+@onready var amount_of_gloop_label: Label = $AmountOfGloopLabel
+@onready var amount_of_dingles_label: Label = $AmountOfDinglesLabel
+@onready var exhaustion_label: Label = $ExhaustionLabel
+
+func _ready() -> void:
+	var recovery_timer := Timer.new()
+	recovery_timer.autostart = true
+	recovery_timer.timeout.connect(_recover)
+	add_child(recovery_timer)
+
+func _on_harvest_gloop_button_pressed() -> void:
+	if exhaustion >= 100:
+		return
+	dubloons += 1
+	gotGloop += gloopAmount.pick_random()
+	exhaustion = mini(exhaustion + 2, 100)
+	update_labels()
+
+func _on_buy_dingles_button_pressed() -> void:
+	if gotGloop >= 100:
+		gotGloop -= 100
+		dingles += 1
+		update_labels()
+
+func _recover() -> void:
+	exhaustion = maxi(exhaustion - 1, 0)
+	update_labels()
+
+func update_labels() -> void:
+	dubloons_label.text = str(dubloons)
+	amount_of_gloop_label.text = str(gotGloop)
+	amount_of_dingles_label.text = str(dingles)
+	exhaustion_label.text = str(exhaustion)
